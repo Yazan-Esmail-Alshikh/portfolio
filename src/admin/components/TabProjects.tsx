@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { PortfolioData, ProjectItem } from '../../types/portfolio'
-import { fileToBase64 } from '../../firebase'
+import { fileToBase64, fileToBase64Compressed } from '../../firebase'
 import {
   Plus,
   Trash2,
@@ -104,7 +104,7 @@ export default function TabProjects({ formState, onChange }: TabProjectsProps) {
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0] && editingProject) {
-      const base64 = await fileToBase64(e.target.files[0])
+      const base64 = await fileToBase64Compressed(e.target.files[0], 800, 600)
       setEditingProject({ ...editingProject, image: base64 })
     }
   }
@@ -194,32 +194,34 @@ export default function TabProjects({ formState, onChange }: TabProjectsProps) {
                   src={proj.image}
                   alt={proj.name}
                   style={{
-                    width: '64px',
-                    height: '42px',
+                    width: '48px',
+                    height: '48px',
                     objectFit: 'cover',
-                    borderRadius: '6px',
-                    border: '1px solid rgba(245,243,238,0.12)',
+                    borderRadius: '8px',
+                    border: `1.5px solid ${T.brass}`,
+                    boxShadow: `0 4px 10px ${T.brassGlow}`,
                     flexShrink: 0,
                   }}
                 />
               ) : (
                 <div
                   style={{
-                    width: '64px',
-                    height: '42px',
-                    background: 'rgba(0,0,0,0.3)',
-                    border: '1px dashed rgba(245,243,238,0.12)',
-                    borderRadius: '6px',
+                    width: '48px',
+                    height: '48px',
+                    background: 'rgba(212,169,78,0.1)',
+                    border: `1px dashed ${T.brass}`,
+                    borderRadius: '8px',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    ...mono,
-                    fontSize: '9px',
-                    color: T.grey,
+                    ...serif,
+                    fontSize: '16px',
+                    fontWeight: 700,
+                    color: T.brass,
                     flexShrink: 0,
                   }}
                 >
-                  No Cover
+                  {proj.name ? proj.name.charAt(0).toUpperCase() : 'P'}
                 </div>
               )}
 

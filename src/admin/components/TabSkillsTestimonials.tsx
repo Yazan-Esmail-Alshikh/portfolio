@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { PortfolioData, SkillGroup, TestimonialItem } from '../../types/portfolio'
-import { fileToBase64 } from '../../firebase'
+import { fileToBase64, fileToBase64Compressed } from '../../firebase'
 import { Plus, Trash2, Eye, EyeOff, Layers, MessageSquareQuote, X, Edit3, Check, Upload } from 'lucide-react'
 import { T, mono, serif, sans, cardGlassStyle, inputStyle, iconBtnStyle } from '../adminStyles'
 
@@ -76,7 +76,7 @@ export default function TabSkillsTestimonials({
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0] && editingItem) {
-      const base64 = await fileToBase64(e.target.files[0])
+      const base64 = await fileToBase64Compressed(e.target.files[0], 400, 400)
       setEditingItem({ ...editingItem, avatar: base64 })
     }
   }

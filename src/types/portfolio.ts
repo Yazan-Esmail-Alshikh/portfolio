@@ -14,6 +14,7 @@ export interface HeroData {
   email: string;
   phone: string;
   cvUrl: string;
+  avatar?: string | null;
   meterStats: MeterStat[];
 }
 

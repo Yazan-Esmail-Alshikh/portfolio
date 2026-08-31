@@ -12,6 +12,7 @@ export const defaultPortfolioData: PortfolioData = {
     email: 'yazan.alshikh@outlook.com',
     phone: '+963 931 697 454',
     cvUrl: 'Yazan-Alshikh-CV.pdf',
+    avatar: null,
     meterStats: [
       { value: '4+', label: 'YRS EXP', height: 72 },
       { value: '30+', label: 'APPS SHIPPED', height: 58 },

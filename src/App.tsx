@@ -211,21 +211,7 @@ function Header({ hero }: { hero: PortfolioData['hero'] }) {
               {item}
             </a>
           ))}
-          <a
-            href="#/admin"
-            style={{
-              ...mono,
-              fontSize: '10px',
-              color: T.brass,
-              border: `1px solid ${T.brass}`,
-              padding: '4px 10px',
-              borderRadius: '4px',
-              textDecoration: 'none',
-              letterSpacing: '0.05em',
-            }}
-          >
-            ⚙ CMS ADMIN
-          </a>
+
         </nav>
         <button
           type="button"
@@ -262,19 +248,7 @@ function Header({ hero }: { hero: PortfolioData['hero'] }) {
               {item}
             </a>
           ))}
-          <a
-            href="#/admin"
-            onClick={() => setMenuOpen(false)}
-            style={{
-              ...mono,
-              fontSize: '13px',
-              color: T.brass,
-              padding: '12px 0',
-              textDecoration: 'none',
-            }}
-          >
-            ⚙ CMS ADMIN DASHBOARD
-          </a>
+
         </nav>
       )}
     </header>
@@ -580,15 +554,47 @@ function ProjectCard({ p, index }: { p: ProjectItem; index: number }) {
         {String(index + 1).padStart(2, '0')}
       </span>
 
-      {p.image && (
-        <div style={{ borderRadius: '4px', overflow: 'hidden', marginBottom: '8px', border: `1px solid rgba(245,243,238,0.1)` }}>
-          <img src={p.image} alt={p.name} style={{ width: '100%', height: '140px', objectFit: 'cover' }} />
+      {/* Project Logo/Photo Square + Name Heading */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '14px', position: 'relative' }}>
+        {p.image ? (
+          <img
+            src={p.image}
+            alt={p.name}
+            style={{
+              width: '48px',
+              height: '48px',
+              borderRadius: '10px',
+              objectFit: 'cover',
+              border: `1.5px solid ${T.brass}`,
+              boxShadow: `0 4px 14px rgba(212,169,78,0.25)`,
+              flexShrink: 0,
+            }}
+          />
+        ) : (
+          <div
+            style={{
+              width: '48px',
+              height: '48px',
+              borderRadius: '10px',
+              background: 'rgba(212, 169, 78, 0.1)',
+              border: `1px solid ${T.brass}`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              ...serif,
+              fontSize: '18px',
+              fontWeight: 700,
+              color: T.brass,
+              flexShrink: 0,
+            }}
+          >
+            {p.name ? p.name.charAt(0).toUpperCase() : 'P'}
+          </div>
+        )}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ ...serif, fontSize: '18px', fontWeight: 600, color: T.ivory, marginBottom: '3px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</div>
+          <div style={{ ...mono, fontSize: '9px', color: T.brass, letterSpacing: '0.1em', opacity: 0.8 }}>{p.sub}</div>
         </div>
-      )}
-
-      <div style={{ position: 'relative' }}>
-        <div style={{ ...serif, fontSize: '18px', fontWeight: 600, color: T.ivory, marginBottom: '3px' }}>{p.name}</div>
-        <div style={{ ...mono, fontSize: '9px', color: T.brass, letterSpacing: '0.1em', opacity: 0.8 }}>{p.sub}</div>
       </div>
       <p style={{ ...sans, fontSize: '13px', color: T.grey, lineHeight: 1.7, margin: 0, fontWeight: 300, flex: 1, position: 'relative' }}>{p.desc}</p>
 

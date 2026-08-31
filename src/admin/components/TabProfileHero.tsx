@@ -370,44 +370,39 @@ export default function TabProfileHero({ formState, onChange }: TabProfileHeroPr
                   borderRadius: '4px',
                 }}
               >
-                Email Yazan
-              </span>
-              <span
-                style={{
-                  ...mono,
-                  fontSize: '11px',
-                  border: '1px solid rgba(245,243,238,0.2)',
-                  color: T.ivory,
-                  padding: '8px 16px',
-                  borderRadius: '4px',
-                }}
-              >
-                {hero.phone}
+                {hero.email}
               </span>
             </div>
 
-            {/* Meter Bar Mini Visualization */}
-            <div style={{ paddingTop: '16px', borderTop: '1px solid rgba(245,243,238,0.08)' }}>
-              <div style={{ ...mono, fontSize: '9px', color: T.grey, marginBottom: '10px', opacity: 0.7 }}>
-                SIGNAL MONITOR PREVIEW
+            {/* Live Meter Stats */}
+            <div style={{ borderTop: '1px solid rgba(245,243,238,0.08)', paddingTop: '16px' }}>
+              <div style={{ ...mono, fontSize: '9px', color: T.brass, marginBottom: '10px' }}>
+                LIVE METER CHANNELS
               </div>
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end', height: '60px' }}>
-                {hero.meterStats.map((st, idx) => (
-                  <div key={idx} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
-                    <span style={{ ...mono, fontSize: '9px', color: T.brass }}>{st.value}</span>
-                    <div style={{ width: '100%', height: '36px', background: 'rgba(255,255,255,0.05)', borderRadius: '2px', position: 'relative' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '6px' }}>
+                {hero.meterStats.map((st, i) => (
+                  <div key={i} style={{ textAlign: 'center' }}>
+                    <div
+                      style={{
+                        height: '40px',
+                        background: 'rgba(0,0,0,0.4)',
+                        borderRadius: '3px',
+                        position: 'relative',
+                        overflow: 'hidden',
+                        marginBottom: '4px',
+                      }}
+                    >
                       <div
                         style={{
                           position: 'absolute',
                           bottom: 0,
-                          left: 0,
-                          right: 0,
-                          height: `${st.height || 60}%`,
-                          background: `linear-gradient(to top, ${T.brass}, #E8C870)`,
-                          borderRadius: '2px',
+                          width: '100%',
+                          height: `${st.height}%`,
+                          background: T.brass,
                         }}
                       />
                     </div>
+                    <div style={{ ...mono, fontSize: '9px', color: T.ivory }}>{st.value}</div>
                   </div>
                 ))}
               </div>

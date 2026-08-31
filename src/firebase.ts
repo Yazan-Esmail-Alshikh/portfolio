@@ -55,7 +55,11 @@ export function getLocalPortfolioData(): PortfolioData {
       return {
         ...defaultPortfolioData,
         ...parsed,
-        hero: { ...defaultPortfolioData.hero, ...(parsed.hero || {}) },
+        hero: {
+          ...defaultPortfolioData.hero,
+          ...(parsed.hero || {}),
+          avatar: parsed.hero?.avatar !== undefined ? parsed.hero.avatar : (defaultPortfolioData.hero.avatar || null),
+        },
       }
     }
   } catch (err) {
@@ -99,7 +103,11 @@ export function subscribeToPortfolioContent(
         const merged: PortfolioData = {
           ...defaultPortfolioData,
           ...firestoreData,
-          hero: { ...defaultPortfolioData.hero, ...(firestoreData.hero || {}) },
+          hero: {
+            ...defaultPortfolioData.hero,
+            ...(firestoreData.hero || {}),
+            avatar: firestoreData.hero?.avatar !== undefined ? firestoreData.hero.avatar : (initialLocal.hero?.avatar || null),
+          },
         }
         saveLocalPortfolioData(merged)
         onData(merged, true)
@@ -141,13 +149,61 @@ export async function savePortfolioDataToFirestore(data: PortfolioData): Promise
   }
 }
 
-// ── File to Base64 Data URL Helper ──────────────────────────────────────────
+// ── File to Base64 Data URL Helpers ─────────────────────────────────────────
 export function fileToBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.readAsDataURL(file)
     reader.onload = () => resolve(reader.result as string)
     reader.onerror = (error) => reject(error)
+  })
+}
+
+/**
+ * Resizes and compresses image files using Canvas to ensure Base64 string remains lightweight (< 100KB)
+ * preventing Firestore 1MB document size limit failures.
+ */
+export function fileToBase64Compressed(
+  file: File,
+  maxWidth = 600,
+  maxHeight = 600,
+  quality = 0.82
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.readAsDataURL(file)
+    reader.onload = (event) => {
+      const img = new Image()
+      img.src = event.target?.result as string
+      img.onload = () => {
+        const canvas = document.createElement('canvas')
+        let width = img.width
+        let height = img.height
+
+        if (width > maxWidth || height > maxHeight) {
+          if (width > height) {
+            height = Math.round((height * maxWidth) / width)
+            width = maxWidth
+          } else {
+            width = Math.round((width * maxHeight) / height)
+            height = maxHeight
+          }
+        }
+
+        canvas.width = width
+        canvas.height = height
+        const ctx = canvas.getContext('2d')
+        if (!ctx) {
+          resolve(event.target?.result as string)
+          return
+        }
+        ctx.drawImage(img, 0, 0, width, height)
+        const compressedBase64 = canvas.toDataURL('image/jpeg', quality)
+        resolve(compressedBase64)
+      }
+      img.onerror = (err) => reject(err)
+    }
+    reader.onerror = (err) => reject(err)
   })
 }
 
