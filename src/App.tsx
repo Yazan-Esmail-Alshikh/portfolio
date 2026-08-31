@@ -1,4 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
+import { usePortfolioData } from './hooks/usePortfolioData'
+import AdminDashboard from './admin/AdminDashboard'
+import Testimonials from './components/Testimonials'
+import {
+  PortfolioData,
+  ProjectItem,
+  ExperienceItem,
+  SkillGroup,
+  EducationItem,
+  LanguageItem,
+} from './types/portfolio'
 
 // ── Design tokens ──────────────────────────────────────────────────────────
 const T = {
@@ -16,7 +27,7 @@ const sans = { fontFamily: "'Inter', sans-serif" } as const
 
 // ── Reduced-motion detection ───────────────────────────────────────────────
 function prefersReducedMotion() {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 // ── Reveal hook ────────────────────────────────────────────────────────────
@@ -78,14 +89,6 @@ function useCountUp(target: string, running: boolean, duration = 900) {
 }
 
 // ── VU Level Meter ─────────────────────────────────────────────────────────
-const meterStats = [
-  { value: '4+', label: 'YRS EXP', height: 72 },
-  { value: '30+', label: 'APPS SHIPPED', height: 58 },
-  { value: '4', label: 'COMPANIES', height: 50 },
-  { value: '3', label: 'PLATFORMS BUILT', height: 65 },
-  { value: '4+', label: 'YEARS FLUTTER', height: 88 },
-]
-
 function StatLabel({ value, label, running, delay, isHot, isMid }: {
   value: string; label: string; running: boolean; delay: number; isHot: boolean; isMid: boolean
 }) {
@@ -110,7 +113,7 @@ function StatLabel({ value, label, running, delay, isHot, isMid }: {
   )
 }
 
-function LevelMeter({ running }: { running: boolean }) {
+function LevelMeter({ running, stats }: { running: boolean; stats: PortfolioData['hero']['meterStats'] }) {
   const [settled, setSettled] = useState(false)
   const rm = prefersReducedMotion()
   useEffect(() => {
@@ -118,6 +121,8 @@ function LevelMeter({ running }: { running: boolean }) {
     const t = setTimeout(() => setSettled(true), rm ? 0 : 900)
     return () => clearTimeout(t)
   }, [running, rm])
+
+  const meterStats = stats || []
 
   return (
     <div style={{ display: 'flex', alignItems: 'flex-end', gap: '6px', padding: '20px 20px 0', height: '160px', position: 'relative' }}>
@@ -162,7 +167,7 @@ function LevelMeter({ running }: { running: boolean }) {
 }
 
 // ── Header ─────────────────────────────────────────────────────────────────
-function Header() {
+function Header({ hero }: { hero: PortfolioData['hero'] }) {
   const [loaded, setLoaded] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -177,7 +182,7 @@ function Header() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  const navItems = ['Work', 'Experience', 'Skills', 'Contact']
+  const navItems = ['Work', 'Experience', 'Skills', 'Recommendations', 'Contact']
 
   return (
     <header style={{
@@ -188,10 +193,12 @@ function Header() {
       ...(rm ? {} : { opacity: loaded ? 1 : 0, transition: 'opacity 300ms ease-out, background 200ms, border-color 200ms' }),
     }}>
       <div className="header-inner" style={{ maxWidth: '1080px', margin: '0 auto', padding: '0 28px', height: '52px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <span className="header-brand" style={{ ...mono, fontSize: '12px', color: T.ivory, letterSpacing: '0.08em', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0, flex: '1 1 auto', marginRight: '12px' }}>
-          YAZAN ALSHIKH&nbsp;&nbsp;—&nbsp;&nbsp;SENIOR FLUTTER DEVELOPER
-        </span>
-        <nav className="site-nav" style={{ display: 'flex', gap: '28px' }}>
+        <a href="#/" style={{ textDecoration: 'none', minWidth: 0, flex: '1 1 auto', marginRight: '12px' }}>
+          <span className="header-brand" style={{ ...mono, fontSize: '12px', color: T.ivory, letterSpacing: '0.08em', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'block' }}>
+            {hero.name}&nbsp;&nbsp;—&nbsp;&nbsp;{hero.title}
+          </span>
+        </a>
+        <nav className="site-nav" style={{ display: 'flex', gap: '24px', alignItems: 'center' }}>
           {navItems.map((item) => (
             <a
               key={item}
@@ -204,6 +211,21 @@ function Header() {
               {item}
             </a>
           ))}
+          <a
+            href="#/admin"
+            style={{
+              ...mono,
+              fontSize: '10px',
+              color: T.brass,
+              border: `1px solid ${T.brass}`,
+              padding: '4px 10px',
+              borderRadius: '4px',
+              textDecoration: 'none',
+              letterSpacing: '0.05em',
+            }}
+          >
+            ⚙ CMS ADMIN
+          </a>
         </nav>
         <button
           type="button"
@@ -240,6 +262,19 @@ function Header() {
               {item}
             </a>
           ))}
+          <a
+            href="#/admin"
+            onClick={() => setMenuOpen(false)}
+            style={{
+              ...mono,
+              fontSize: '13px',
+              color: T.brass,
+              padding: '12px 0',
+              textDecoration: 'none',
+            }}
+          >
+            ⚙ CMS ADMIN DASHBOARD
+          </a>
         </nav>
       )}
     </header>
@@ -247,7 +282,7 @@ function Header() {
 }
 
 // ── Hero ───────────────────────────────────────────────────────────────────
-function Hero() {
+function Hero({ hero }: { hero: PortfolioData['hero'] }) {
   const [phase, setPhase] = useState(0)
   const rm = prefersReducedMotion()
   useEffect(() => {
@@ -270,36 +305,35 @@ function Hero() {
       }} />
       <div className="hero-grid" style={{ position: 'relative', zIndex: 1, display: 'grid', gridTemplateColumns: '1fr auto', gap: '60px', alignItems: 'start' }}>
         <div style={{ maxWidth: '560px' }}>
-          <div style={{ ...fadeRise(phase >= 1, 0, 16, 600), ...mono, fontSize: '11px', color: T.brass, letterSpacing: '0.15em', marginBottom: '28px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ display: 'inline-block', width: '7px', height: '7px', borderRadius: '50%', background: T.brass, animation: 'live-pulse 1.8s ease-in-out infinite', flexShrink: 0 }} />
-            LIVE — AVAILABLE FOR REMOTE ROLES
-          </div>
+          {hero.availableForWork !== false && hero.statusText && (
+            <div style={{ ...fadeRise(phase >= 1, 0, 16, 600), ...mono, fontSize: '11px', color: T.brass, letterSpacing: '0.15em', marginBottom: '28px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ display: 'inline-block', width: '7px', height: '7px', borderRadius: '50%', background: T.brass, animation: 'live-pulse 1.8s ease-in-out infinite', flexShrink: 0 }} />
+              {hero.statusText}
+            </div>
+          )}
           <h1 style={{ ...fadeRise(phase >= 1, 0, 16, 600), ...serif, fontSize: 'clamp(30px, 4.5vw, 56px)', fontWeight: 600, color: T.ivory, lineHeight: 1.1, margin: '0 0 24px', letterSpacing: '-0.02em' }}>
-            Code that aligns with business goals, not just specs.
+            {hero.heroTitle}
           </h1>
           <p style={{ ...fadeRise(phase >= 2, 0, 14, 560), ...sans, fontSize: 'clamp(14px, 2vw, 16px)', color: T.grey, lineHeight: 1.75, margin: '0 0 40px', fontWeight: 300 }}>
-            Senior Flutter Engineer with 4+ years building and scaling production-grade mobile platforms across fintech, healthcare, real-time communication, and data-driven consumer apps — offline-first architecture, live audio and messaging, secure data pipelines, and high-performance apps shipped to Google Play and the App Store.
+            {hero.heroBio}
           </p>
           <div style={{ ...fadeRise(phase >= 3, 0, 12, 520), display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-            {/* Primary CTA */}
             <a
-              href="mailto:yazan.alshikh@outlook.com"
+              href={`mailto:${hero.email}`}
               className="btn-primary"
               style={{ ...sans, fontSize: '13px', fontWeight: 500, color: '#0A0A0B', background: T.brass, padding: '12px 26px', border: `1px solid ${T.brass}`, letterSpacing: '0.02em' }}
             >
               Email Yazan
             </a>
-            {/* Ghost CTA */}
             <a
-              href="tel:+963931697454"
+              href={`tel:${hero.phone}`}
               className="btn-ghost"
               style={{ ...mono, fontSize: '12px', color: T.ivory, background: 'transparent', padding: '12px 24px', border: `1px solid rgba(245,243,238,0.2)`, letterSpacing: '0.04em' }}
             >
-              +963 931 697 454
+              {hero.phone}
             </a>
-            {/* Download CV */}
             <a
-              href={`${import.meta.env.BASE_URL}Yazan-Alshikh-CV.pdf`}
+              href={hero.cvUrl.startsWith('data:') ? hero.cvUrl : `${import.meta.env.BASE_URL}${hero.cvUrl}`}
               download="Yazan-Alshikh-CV.pdf"
               className="btn-ghost"
               style={{ ...mono, fontSize: '12px', color: T.ivory, background: 'transparent', padding: '12px 24px', border: `1px solid rgba(245,243,238,0.2)`, letterSpacing: '0.04em', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
@@ -313,7 +347,7 @@ function Hero() {
           <div style={{ ...mono, fontSize: '9px', color: T.grey, letterSpacing: '0.15em', marginBottom: '8px', opacity: 0.6 }}>
             SIGNAL MONITOR / CH 1–5
           </div>
-          <LevelMeter running={phase >= 4} />
+          <LevelMeter running={phase >= 4} stats={hero.meterStats} />
           <div style={{ ...mono, fontSize: '8px', color: T.grey, opacity: 0.4, marginTop: '12px', letterSpacing: '0.1em' }}>
             ● REC&nbsp;&nbsp;● LIVE&nbsp;&nbsp;○ MUTE
           </div>
@@ -328,58 +362,8 @@ function Divider() {
   return <div className="section-pad" style={{ maxWidth: '1080px', margin: '0 auto', padding: '0 28px', borderTop: `1px solid rgba(245,243,238,0.06)` }} />
 }
 
-// ── Experience ─────────────────────────────────────────────────────────────
-const experiences = [
-  {
-    role: 'Senior Flutter Developer', company: 'Ultrawares', period: '2026/03 – Present',
-    scope: 'Refactoring a large-scale IPTV platform and shipping Askoonect, a tendering and procurement platform.',
-    bullets: [
-      'Refactored and enhanced a large-scale IPTV application, improving performance, code maintainability, and streaming reliability',
-      'Continuous improvement and feature development for the Sawa mobile app — stability, UX, bug fixing',
-      'Developing and maintaining Askoonect: dynamic workflows, API integrations, scalable architecture',
-      'Applied Clean Architecture and modular design across projects',
-    ],
-    stack: ['Flutter', 'REST APIs', 'Clean Architecture', 'Riverpod', 'Performance Optimization'],
-    current: true,
-  },
-  {
-    role: 'Senior Flutter Developer', company: 'Dream WD LLC', period: '2024/10 – 2026/02',
-    scope: 'Owned a production real-time voice platform used for live audio rooms with 50+ concurrent speakers.',
-    bullets: [
-      'Owns and maintains a real-time voice platform (Zego Cloud, WebRTC) with background audio services and Firebase-based signaling',
-      'Designed and stabilized a low-latency audio pipeline for 50+ concurrent speakers per room — reconnection handling, network fallback, audio focus management',
-      'Led a national-scale Qatari Calendar platform: prayer times, Qibla direction, Adhan notifications, offline religious content',
-      "Implemented background scheduling, timezone-aware notifications, and resilient data caching for reliability even when the app isn't running",
-    ],
-    stack: ['Flutter', 'WebRTC', 'Zego', 'Firebase', 'Background Services', 'Push Notifications'],
-    current: false,
-  },
-  {
-    role: 'Flutter Developer', company: 'Vroad LLC', period: '2023/10 – 2024/08',
-    scope: 'Owned roughly a third of all active mobile products, end to end.',
-    bullets: [
-      'Led delivery of six production mobile apps across logistics, service booking, and business operations — Google Play, TestFlight, App Store',
-      'Owned architecture, releases, hotfixes, and feature delivery for ~1/3 of all active mobile products',
-      'Built scalable UI and API integration with GetX, REST, and offline caching for stable operation under poor network conditions',
-    ],
-    stack: ['Flutter', 'REST APIs', 'GetX', 'Firebase', 'App Store & Play Store distribution'],
-    current: false,
-  },
-  {
-    role: 'Flutter Developer', company: 'Future Code LLC', period: '2022/06 – 2023/10',
-    scope: 'Built the real-time layer behind three production platforms.',
-    bullets: [
-      'Engineered three production platforms: captain tracking, e-commerce, real-time operations',
-      'Built Socket.IO-based real-time communication, reducing message latency and improving live update reliability',
-      'Delivered performance-optimized UIs and custom widgets that improved engagement and session duration',
-      'Designed local caching and sync pipelines for offline operation with seamless server reconciliation',
-    ],
-    stack: ['Flutter', 'Socket.IO', 'REST APIs', 'Custom UI', 'Offline Sync'],
-    current: false,
-  },
-]
-
-function ChannelStrip({ exp, index }: { exp: typeof experiences[0]; index: number }) {
+// ── Experience Component ───────────────────────────────────────────────────
+function ChannelStrip({ exp, index, total }: { exp: ExperienceItem; index: number; total: number }) {
   const [open, setOpen] = useState(false)
   const [hovered, setHovered] = useState(false)
   const { ref, visible } = useReveal(0.1)
@@ -410,7 +394,6 @@ function ChannelStrip({ exp, index }: { exp: typeof experiences[0]; index: numbe
       onMouseLeave={() => setHovered(false)}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(!open) } }}
     >
-      {/* Gain rail — vertical fader track representing seniority/recency */}
       <div style={{
         borderRight: `1px solid rgba(245,243,238,0.06)`,
         background: 'rgba(0,0,0,0.18)',
@@ -439,7 +422,7 @@ function ChannelStrip({ exp, index }: { exp: typeof experiences[0]; index: numbe
           />
         </div>
         <span style={{ ...mono, fontSize: '8px', color: T.grey, opacity: 0.4, marginTop: '10px', letterSpacing: '0.05em' }}>
-          {String(experiences.length - index).padStart(2, '0')}
+          {String(total - index).padStart(2, '0')}
         </span>
       </div>
 
@@ -457,7 +440,6 @@ function ChannelStrip({ exp, index }: { exp: typeof experiences[0]; index: numbe
               {exp.scope}
             </p>
           </div>
-          {/* Date — brightens on hover like a channel going active */}
           <div className="channel-date-row" style={{
             display: 'flex', alignItems: 'center', gap: '16px', flexShrink: 0,
             ...(rm ? {} : {
@@ -496,8 +478,9 @@ function ChannelStrip({ exp, index }: { exp: typeof experiences[0]; index: numbe
   )
 }
 
-function Experience() {
+function Experience({ experiences }: { experiences: ExperienceItem[] }) {
   const { ref, visible } = useReveal(0.1)
+  const visibleList = experiences ? experiences.filter((e) => e.visible !== false) : []
   return (
     <section id="experience" className="section-pad" style={{ padding: '80px 28px', maxWidth: '1080px', margin: '0 auto' }}>
       <div ref={ref} style={{ marginBottom: '52px', ...fadeRise(visible, 0, 12, 500) }}>
@@ -505,59 +488,13 @@ function Experience() {
         <h2 style={{ ...serif, fontSize: 'clamp(26px, 3vw, 38px)', fontWeight: 600, color: T.ivory, margin: 0, letterSpacing: '-0.02em' }}>Experience</h2>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-        {experiences.map((exp, i) => <ChannelStrip key={i} exp={exp} index={i} />)}
+        {visibleList.map((exp, i) => <ChannelStrip key={exp.id || i} exp={exp} index={i} total={visibleList.length} />)}
       </div>
     </section>
   )
 }
 
-// ── Projects ───────────────────────────────────────────────────────────────
-const projects = [
-  {
-    name: 'TMKN | تمكن', sub: 'Educational Platform',
-    desc: 'Smart digital learning platform connecting teachers and students: online lessons and recorded video, teacher–student communication and announcements, course materials, secure auth with teacher/student roles.',
-    stack: ['Flutter', 'REST APIs', 'Firebase Cloud Messaging', 'Secure Storage'],
-    googlePlay: 'https://play.google.com/store/apps/details?id=com.vroad.gsikw&hl=en',
-    appStore: 'https://apps.apple.com/us/app/tmkn-%D8%AA%D9%85%D9%83%D9%86/id1590997791',
-  },
-  {
-    name: 'Fitnet', sub: 'Fitness & Performance Platform',
-    desc: 'Real-time fitness tracking with workout analytics, coach-driven training plans, and multimedia exercise content. Coach dashboards, performance reporting, scalable cloud-synced user data.',
-    stack: ['Flutter', 'Firebase', 'REST APIs', 'Charts', 'Media Handling'],
-    googlePlay: 'https://play.google.com/store/apps/details?id=com.fitnet.app.gym.fitnet_application&hl=en',
-    appStore: 'https://apps.apple.com/us/app/fitnet-your-gym-partner/id6444032576',
-  },
-  {
-    name: 'Quick Findout', sub: 'Inventory & Workforce Platform',
-    desc: 'Enterprise-grade warehouse and staff management: role-based access control, real-time stock and attendance tracking, advanced reporting dashboards.',
-    stack: ['Flutter', 'Drift (SQLite)', 'REST APIs', 'GetX'],
-    googlePlay: 'https://play.google.com/store/apps/details?id=com.vroad.quickfindoutapp&hl=en',
-    appStore: 'https://apps.apple.com/us/app/quick-findout/id6471904498',
-  },
-  {
-    name: 'Fanoos | فانوس', sub: 'Ecommerce Platform',
-    desc: 'Ecommerce platform for home appliances with smart product recommendations, real-time inventory, and subscription management.',
-    stack: ['Flutter', 'Firebase Cloud Messaging', 'Secure Storage', 'REST APIs', 'Bloc'],
-    googlePlay: 'https://play.google.com/store/apps/details?id=com.perlatech.fanoos&hl=en',
-    appStore: 'https://apps.apple.com/us/app/fanoos-%D9%81%D8%A7%D9%86%D9%88%D8%B3/id6754273852',
-  },
-  {
-    name: 'Askoonect', sub: 'Bidding and Procurement Platform',
-    desc: 'Tendering and procurement platform: role-based access, dynamic project workflows, vendor submissions, real-time status updates, and automated notifications.',
-    stack: ['Flutter', 'Clean Architecture', 'REST APIs', 'Socket-IO', 'Riverpod'],
-    googlePlay: null,
-    appStore: null,
-  },
-  {
-    name: 'Like IPTV', sub: 'IPTV System',
-    desc: 'Subscription-based IPTV platform: Live TV channels, Video on Demand, user authentication, and subscription management.',
-    stack: ['Flutter', 'REST APIs', 'Riverpod', 'Video Players'],
-    googlePlay: 'https://play.google.com/store/apps/details?id=co.ultrawares.like&hl=en',
-    appStore: 'https://apps.apple.com/us/app/like-blue/id1615286301',
-  },
-]
-
-// ── Store badge icons (inline SVG, no external deps) ──────────────────────
+// ── Projects Component ─────────────────────────────────────────────────────
 function GooglePlayIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
@@ -612,7 +549,7 @@ function StoreButton({ href, label, icon }: { href: string; label: string; icon:
   )
 }
 
-function ProjectCard({ p, index }: { p: typeof projects[0]; index: number }) {
+function ProjectCard({ p, index }: { p: ProjectItem; index: number }) {
   const { ref, visible } = useReveal(0.1)
   const rm = prefersReducedMotion()
   return (
@@ -632,12 +569,10 @@ function ProjectCard({ p, index }: { p: typeof projects[0]; index: number }) {
         }),
       }}
     >
-      {/* Diagonal corner accent */}
       <div aria-hidden style={{
         position: 'absolute', top: 0, right: 0, width: '22px', height: '22px',
         background: T.indigo, opacity: 0.35, clipPath: 'polygon(100% 0, 0 0, 100% 100%)',
       }} />
-      {/* Ghost index numeral */}
       <span aria-hidden className="project-ghost-num" style={{
         ...serif, position: 'absolute', top: '-8px', right: '14px', fontSize: '72px', fontWeight: 700,
         color: T.ivory, opacity: 0.05, lineHeight: 1, userSelect: 'none', pointerEvents: 'none',
@@ -645,13 +580,18 @@ function ProjectCard({ p, index }: { p: typeof projects[0]; index: number }) {
         {String(index + 1).padStart(2, '0')}
       </span>
 
+      {p.image && (
+        <div style={{ borderRadius: '4px', overflow: 'hidden', marginBottom: '8px', border: `1px solid rgba(245,243,238,0.1)` }}>
+          <img src={p.image} alt={p.name} style={{ width: '100%', height: '140px', objectFit: 'cover' }} />
+        </div>
+      )}
+
       <div style={{ position: 'relative' }}>
         <div style={{ ...serif, fontSize: '18px', fontWeight: 600, color: T.ivory, marginBottom: '3px' }}>{p.name}</div>
         <div style={{ ...mono, fontSize: '9px', color: T.brass, letterSpacing: '0.1em', opacity: 0.8 }}>{p.sub}</div>
       </div>
       <p style={{ ...sans, fontSize: '13px', color: T.grey, lineHeight: 1.7, margin: 0, fontWeight: 300, flex: 1, position: 'relative' }}>{p.desc}</p>
 
-      {/* Store links */}
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', position: 'relative' }}>
         {p.googlePlay && <StoreButton href={p.googlePlay} label="Google Play" icon={<GooglePlayIcon />} />}
         {p.appStore && <StoreButton href={p.appStore} label="App Store" icon={<AppStoreIcon />} />}
@@ -679,8 +619,9 @@ function ProjectCard({ p, index }: { p: typeof projects[0]; index: number }) {
   )
 }
 
-function Projects() {
+function Projects({ projects }: { projects: ProjectItem[] }) {
   const { ref, visible } = useReveal(0.1)
+  const visibleProjects = projects ? projects.filter((p) => p.visible !== false) : []
   return (
     <section id="work" className="section-pad" style={{ padding: '80px 28px', maxWidth: '1080px', margin: '0 auto' }}>
       <div ref={ref} style={{ marginBottom: '52px', ...fadeRise(visible, 0, 12, 500) }}>
@@ -688,25 +629,14 @@ function Projects() {
         <h2 style={{ ...serif, fontSize: 'clamp(26px, 3vw, 38px)', fontWeight: 600, color: T.ivory, margin: 0, letterSpacing: '-0.02em' }}>Featured Projects</h2>
       </div>
       <div className="grid-projects" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '18px' }}>
-        {projects.map((p, i) => <ProjectCard key={i} p={p} index={i} />)}
+        {visibleProjects.map((p, i) => <ProjectCard key={p.id || i} p={p} index={i} />)}
       </div>
     </section>
   )
 }
 
-// ── Skills ─────────────────────────────────────────────────────────────────
-const skillGroups = [
-  { group: 'Mobile & UI', items: ['Flutter', 'Dart', 'Material & Cupertino', 'Custom Renderers', 'Animations', 'Adaptive UI', 'Deep Linking'] },
-  { group: 'Architecture & State', items: ['Clean Architecture', 'BLoC', 'Cubit', 'GetX', 'Riverpod', 'Dependency Injection', 'Repository Pattern', 'Reactive Streams (RxDart)'] },
-  { group: 'Data & Offline', items: ['Drift (SQLite)', 'ObjectBox', 'Hive', 'Offline-first Sync', 'Conflict Resolution', 'Local/Remote ID Mapping'] },
-  { group: 'Networking & Realtime', items: ['Dio', 'Retrofit', 'REST APIs', 'WebSockets', 'Socket.IO', 'WebRTC', 'Zego Cloud'] },
-  { group: 'Cloud & Backend', items: ['Firebase Auth', 'Firestore', 'FCM', 'Background Services', 'Push Notifications'] },
-  { group: 'Security & Performance', items: ['AES/RSA encryption', 'Secure Storage', 'App Hardening', 'Memory & Rendering Optimization'] },
-  { group: 'Release & Distribution', items: ['Google Play', 'App Store', 'TestFlight', 'CI/CD', 'Multi-environment builds'] },
-  { group: 'AI & Dev Tooling', items: ['ChatGPT', 'Claude', 'Cursor', 'Copilot', 'Prompt Engineering', 'AI API Integration'] },
-]
-
-function SkillCard({ g, index }: { g: typeof skillGroups[0]; index: number }) {
+// ── Skills Component ───────────────────────────────────────────────────────
+function SkillCard({ g, index }: { g: SkillGroup; index: number }) {
   const { ref, visible } = useReveal(0.1)
   const rm = prefersReducedMotion()
   return (
@@ -752,8 +682,9 @@ function SkillCard({ g, index }: { g: typeof skillGroups[0]; index: number }) {
   )
 }
 
-function Skills() {
+function Skills({ skillGroups }: { skillGroups: SkillGroup[] }) {
   const { ref, visible } = useReveal(0.1)
+  const visibleGroups = skillGroups ? skillGroups.filter((g) => g.visible !== false) : []
   return (
     <section id="skills" className="section-pad" style={{ padding: '80px 28px', maxWidth: '1080px', margin: '0 auto' }}>
       <div ref={ref} style={{ marginBottom: '52px', ...fadeRise(visible, 0, 12, 500) }}>
@@ -761,41 +692,38 @@ function Skills() {
         <h2 style={{ ...serif, fontSize: 'clamp(26px, 3vw, 38px)', fontWeight: 600, color: T.ivory, margin: 0, letterSpacing: '-0.02em' }}>Skills</h2>
       </div>
       <div className="grid-skills" style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '16px' }}>
-        {skillGroups.map((g, i) => <SkillCard key={i} g={g} index={i} />)}
+        {visibleGroups.map((g, i) => <SkillCard key={g.id || i} g={g} index={i} />)}
       </div>
     </section>
   )
 }
 
 // ── Education + Languages ──────────────────────────────────────────────────
-function EducationLanguages() {
+function EducationLanguages({ education, languages }: { education: EducationItem[]; languages: LanguageItem[] }) {
   const { ref, visible } = useReveal(0.1)
   return (
     <section className="section-pad" style={{ padding: '40px 28px 80px', maxWidth: '1080px', margin: '0 auto' }}>
       <div ref={ref} className="grid-edu" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '16px' }}>
-        {[0, 1].map((i) => (
-          <div key={i} className="edu-card" style={{ background: T.panel, padding: '28px', border: `1px solid rgba(245,243,238,0.05)`, ...fadeRise(visible, i * 70, 10, 480) }}>
-            {i === 0 ? (
-              <>
-                <div style={{ ...mono, fontSize: '9px', color: T.brass, letterSpacing: '0.18em', marginBottom: '16px', opacity: 0.7 }}>EDUCATION</div>
-                <div style={{ ...serif, fontSize: '17px', fontWeight: 600, color: T.ivory, marginBottom: '4px' }}>Technical Computer College</div>
-                <div style={{ ...sans, fontSize: '14px', color: T.grey, marginBottom: '12px', fontWeight: 300 }}>Damascus University</div>
-                <div style={{ ...mono, fontSize: '11px', color: T.grey, opacity: 0.7 }}>Software Engineering, Mobile Development</div>
-                <div style={{ ...mono, fontSize: '10px', color: T.grey, opacity: 0.4, marginTop: '4px' }}>2015 – 2019</div>
-              </>
-            ) : (
-              <>
-                <div style={{ ...mono, fontSize: '9px', color: T.brass, letterSpacing: '0.18em', marginBottom: '16px', opacity: 0.7 }}>LANGUAGES</div>
-                {[{ lang: 'Arabic', level: 'Native' }, { lang: 'English', level: 'Professional working proficiency' }].map(({ lang, level }) => (
-                  <div key={lang} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '14px', paddingBottom: '14px', borderBottom: `1px solid rgba(245,243,238,0.05)` }}>
-                    <span style={{ ...serif, fontSize: '17px', fontWeight: 600, color: T.ivory }}>{lang}</span>
-                    <span style={{ ...mono, fontSize: '10px', color: T.grey, opacity: 0.6, letterSpacing: '0.05em' }}>{level}</span>
-                  </div>
-                ))}
-              </>
-            )}
+        {education && education.map((edu, i) => (
+          <div key={edu.id || i} className="edu-card" style={{ background: T.panel, padding: '28px', border: `1px solid rgba(245,243,238,0.05)`, ...fadeRise(visible, i * 70, 10, 480) }}>
+            <div style={{ ...mono, fontSize: '9px', color: T.brass, letterSpacing: '0.18em', marginBottom: '16px', opacity: 0.7 }}>EDUCATION</div>
+            <div style={{ ...serif, fontSize: '17px', fontWeight: 600, color: T.ivory, marginBottom: '4px' }}>{edu.institution}</div>
+            <div style={{ ...sans, fontSize: '14px', color: T.grey, marginBottom: '12px', fontWeight: 300 }}>{edu.degree}</div>
+            <div style={{ ...mono, fontSize: '11px', color: T.grey, opacity: 0.7 }}>{edu.field}</div>
+            <div style={{ ...mono, fontSize: '10px', color: T.grey, opacity: 0.4, marginTop: '4px' }}>{edu.period}</div>
           </div>
         ))}
+        {languages && (
+          <div className="edu-card" style={{ background: T.panel, padding: '28px', border: `1px solid rgba(245,243,238,0.05)`, ...fadeRise(visible, 140, 10, 480) }}>
+            <div style={{ ...mono, fontSize: '9px', color: T.brass, letterSpacing: '0.18em', marginBottom: '16px', opacity: 0.7 }}>LANGUAGES</div>
+            {languages.map(({ lang, level, id }) => (
+              <div key={id || lang} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '14px', paddingBottom: '14px', borderBottom: `1px solid rgba(245,243,238,0.05)` }}>
+                <span style={{ ...serif, fontSize: '17px', fontWeight: 600, color: T.ivory }}>{lang}</span>
+                <span style={{ ...mono, fontSize: '10px', color: T.grey, opacity: 0.6, letterSpacing: '0.05em' }}>{level}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   )
@@ -842,7 +770,7 @@ function ContactChannel({ label, value, href, icon, delay, visible }: {
   )
 }
 
-function Contact() {
+function Contact({ hero }: { hero: PortfolioData['hero'] }) {
   const { ref, visible } = useReveal(0.12)
   return (
     <section id="contact" className="section-pad" style={{ background: T.panel, borderTop: `1px solid rgba(245,243,238,0.06)`, borderBottom: `1px solid rgba(245,243,238,0.06)`, padding: '96px 28px', position: 'relative', overflow: 'hidden' }}>
@@ -860,14 +788,14 @@ function Contact() {
           Let's talk
         </h2>
         <div style={{ marginBottom: '40px', ...fadeRise(visible, 120, 12, 580) }}>
-          <div style={{ ...sans, fontSize: '15px', color: T.grey, fontWeight: 300, lineHeight: 1.6 }}>Yazan Alshikh</div>
-          <div style={{ ...sans, fontSize: '14px', color: T.grey, fontWeight: 300, opacity: 0.6 }}>Senior Flutter Developer — Syria (Remote-ready)</div>
+          <div style={{ ...sans, fontSize: '15px', color: T.grey, fontWeight: 300, lineHeight: 1.6 }}>{hero.name}</div>
+          <div style={{ ...sans, fontSize: '14px', color: T.grey, fontWeight: 300, opacity: 0.6 }}>{hero.title} — Syria (Remote-ready)</div>
         </div>
         <div className="contact-links" style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
           <ContactChannel
             label="EMAIL"
-            value="yazan.alshikh@outlook.com"
-            href="mailto:yazan.alshikh@outlook.com"
+            value={hero.email}
+            href={`mailto:${hero.email}`}
             delay={200}
             visible={visible}
             icon={
@@ -879,8 +807,8 @@ function Contact() {
           />
           <ContactChannel
             label="PHONE"
-            value="+963 931 697 454"
-            href="tel:+963931697454"
+            value={hero.phone}
+            href={`tel:${hero.phone}`}
             delay={260}
             visible={visible}
             icon={
@@ -910,7 +838,7 @@ function Contact() {
 }
 
 // ── Footer ─────────────────────────────────────────────────────────────────
-function Footer() {
+function Footer({ name }: { name: string }) {
   const { ref, visible } = useReveal(0.3)
   return (
     <footer className="section-pad" style={{ padding: '20px 28px' }}>
@@ -920,7 +848,13 @@ function Footer() {
           className="footer-name"
           style={{ ...mono, fontSize: '11px', color: T.grey, opacity: 0.4, letterSpacing: '0.04em', textDecoration: 'none' }}
         >
-          Yazan Alshikh
+          {name}
+        </a>
+        <a
+          href="#/admin"
+          style={{ ...mono, fontSize: '10px', color: T.brass, textDecoration: 'none', opacity: 0.7 }}
+        >
+          ⚙ Admin Dashboard
         </a>
         <span style={{ ...mono, fontSize: '10px', color: T.grey, opacity: 0.25, letterSpacing: '0.06em' }}>© 2026</span>
       </div>
@@ -928,24 +862,66 @@ function Footer() {
   )
 }
 
-// ── Root ───────────────────────────────────────────────────────────────────
+// ── Root Application ───────────────────────────────────────────────────────
 export default function App() {
+  const {
+    data,
+    updateData,
+    resetToDefault,
+    isLiveSynced,
+    isSaving,
+    lastSyncTime,
+    syncError,
+  } = usePortfolioData()
+
+  const [isAdminView, setIsAdminView] = useState<boolean>(
+    () => window.location.hash === '#/admin'
+  )
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      setIsAdminView(window.location.hash === '#/admin')
+    }
+    window.addEventListener('hashchange', handleHashChange)
+    return () => window.removeEventListener('hashchange', handleHashChange)
+  }, [])
+
+  if (isAdminView) {
+    return (
+      <AdminDashboard
+        data={data}
+        onSave={updateData}
+        onReset={resetToDefault}
+        isLiveSynced={isLiveSynced}
+        isSaving={isSaving}
+        lastSyncTime={lastSyncTime}
+        syncError={syncError}
+        onCloseAdmin={() => {
+          window.location.hash = '#/'
+          setIsAdminView(false)
+        }}
+      />
+    )
+  }
+
   return (
-    <div style={{ background: T.void, minHeight: '100vh' }}>
-      <Header />
-      <main>
-        <Hero />
+    <div style={{ background: T.void, minHeight: '100vh', overflowX: 'hidden' }}>
+      <Header hero={data.hero} />
+      <main style={{ overflowX: 'hidden' }}>
+        <Hero hero={data.hero} />
         <Divider />
-        <Projects />
+        <Projects projects={data.projects} />
         <Divider />
-        <Experience />
+        <Experience experiences={data.experiences} />
         <Divider />
-        <Skills />
+        <Skills skillGroups={data.skillGroups} />
         <Divider />
-        <EducationLanguages />
-        <Contact />
+        <EducationLanguages education={data.education} languages={data.languages} />
+        <Divider />
+        <Testimonials items={data.testimonials} />
+        <Contact hero={data.hero} />
       </main>
-      <Footer />
+      <Footer name={data.hero.name} />
     </div>
   )
 }
