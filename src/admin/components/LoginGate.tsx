@@ -3,11 +3,7 @@ import { signInWithEmailAndPassword, auth, isFirebaseConfigured } from '../../fi
 import { ShieldAlert, RefreshCw, Sparkles, Lock, Mail, Key, AlertTriangle } from 'lucide-react'
 import { T, mono, serif, sans, cardGlassStyle, inputStyle } from '../adminStyles'
 
-interface LoginGateProps {
-  onBypassOrDemo: () => void
-}
-
-export default function LoginGate({ onBypassOrDemo }: LoginGateProps) {
+export default function LoginGate() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [authError, setAuthError] = useState<string | null>(null)
@@ -19,7 +15,7 @@ export default function LoginGate({ onBypassOrDemo }: LoginGateProps) {
 
     if (!isFirebaseConfigured) {
       setAuthError(
-        '⚠️ لم يتم ضبط مفتاح Firebase API الخاص بك بعد في ملف .env (يمكنك الضغط على زر "⚡ Enter Demo / Offline Admin Mode" أدناه لدخول لوحة التحكم وتعديل المحتوى فوراً!)'
+        'لم يتم ضبط مفتاح Firebase API بعد. أضف مفاتيح مشروعك في ملف .env ثم أعد المحاولة.'
       )
       return
     }
@@ -31,10 +27,14 @@ export default function LoginGate({ onBypassOrDemo }: LoginGateProps) {
       console.error('Firebase Auth Login Error:', err)
       if (err.code === 'auth/api-key-not-valid' || err.message?.includes('api-key-not-valid')) {
         setAuthError(
-          '⚠️ مفتاح Firebase API Key الحالي غير صالح. يرجى إضافة مفاتيح مشروعك في ملف .env، أو الضغط على "⚡ Enter Demo / Offline Admin Mode" أدناه.'
+          'مفتاح Firebase API الحالي غير صالح. أضف مفاتيح مشروعك الصحيحة في ملف .env ثم أعد المحاولة.'
         )
+      } else if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
+        setAuthError('البريد الإلكتروني أو كلمة المرور غير صحيحة. تحقق منهما وأعد المحاولة.')
+      } else if (err.code === 'auth/too-many-requests') {
+        setAuthError('محاولات كثيرة فاشلة. انتظر قليلاً ثم أعد المحاولة.')
       } else {
-        setAuthError(err.message || 'فشل تسجيل الدخول. يرجى التحقق من بياناتك.')
+        setAuthError('تعذّر تسجيل الدخول. تحقق من اتصالك وأعد المحاولة.')
       }
     } finally {
       setIsLoggingIn(false)
@@ -148,7 +148,7 @@ export default function LoginGate({ onBypassOrDemo }: LoginGateProps) {
           >
             <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
             <div>
-              <strong>ملاحظة إعداد Firebase:</strong> يمكنك فتح ملف <code style={{ ...mono, background: 'rgba(0,0,0,0.4)', padding: '2px 4px' }}>.env</code> وتحديث مفتاح <code style={{ ...mono }}>VITE_FIREBASE_API_KEY</code> بمفاتيح Firebase الخاصة بك، أو استخدام زر الدخول المباشر أدناه فوراً!
+              <strong>ملاحظة إعداد Firebase:</strong> يمكنك فتح ملف <code style={{ ...mono, background: 'rgba(0,0,0,0.4)', padding: '2px 4px' }}>.env</code> وتحديث مفتاح <code style={{ ...mono }}>VITE_FIREBASE_API_KEY</code> بمفاتيح Firebase الخاصة بك، ثم أعد تحميل الصفحة.
             </div>
           </div>
         )}

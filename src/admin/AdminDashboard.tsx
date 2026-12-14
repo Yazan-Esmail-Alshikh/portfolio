@@ -46,9 +46,6 @@ export default function AdminDashboard({
 }: AdminDashboardProps) {
   // ── Auth & State ─────────────────────────────────────────────────────────
   const [currentUser, setCurrentUser] = useState<User | null>(auth.currentUser)
-  const [isDemoAdmin, setIsDemoAdmin] = useState<boolean>(
-    () => localStorage.getItem('yazan_cms_demo_admin') === 'true'
-  )
   const [formState, setFormState] = useState<PortfolioData>(initialData)
   const [activeTab, setActiveTab] = useState<
     'profile' | 'projects' | 'experience' | 'skills' | 'system'
@@ -66,15 +63,8 @@ export default function AdminDashboard({
     return () => unsub()
   }, [])
 
-  const handleBypassOrDemo = () => {
-    setIsDemoAdmin(true)
-    localStorage.setItem('yazan_cms_demo_admin', 'true')
-  }
-
   const handleLogout = async () => {
     await signOut(auth)
-    setIsDemoAdmin(false)
-    localStorage.removeItem('yazan_cms_demo_admin')
   }
 
   const handleSave = async () => {
@@ -86,8 +76,8 @@ export default function AdminDashboard({
   }
 
   // ── Unauthenticated Gate ──────────────────────────────────────────────────
-  if (!currentUser && !isDemoAdmin) {
-    return <LoginGate onBypassOrDemo={handleBypassOrDemo} />
+  if (!currentUser) {
+    return <LoginGate />
   }
 
   // ── Main Shell ───────────────────────────────────────────────────────────
