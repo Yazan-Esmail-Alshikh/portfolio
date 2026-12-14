@@ -1,12 +1,13 @@
+import { Star } from 'lucide-react'
 import { TestimonialItem } from '../types/portfolio'
 
 const T = {
-  void: '#0A0A0B',
-  panel: '#17171B',
-  ivory: '#F5F3EE',
+  void: '#0C0B09',
+  panel: '#181613',
+  ivory: '#F2EEE6',
   brass: '#D4A94E',
-  indigo: '#6B5CA5',
-  grey: '#8A8A90',
+  brassDim: '#7A6235',
+  grey: '#9A958C',
 }
 
 const mono = { fontFamily: "'JetBrains Mono', monospace" } as const
@@ -15,11 +16,9 @@ const sans = { fontFamily: "'Inter', sans-serif" } as const
 
 function StarRating({ rating }: { rating: number }) {
   return (
-    <div style={{ display: 'flex', gap: '3px', color: T.brass }}>
+    <div role="img" aria-label={`Rated ${rating} out of 5`} style={{ display: 'flex', gap: '3px', color: T.brass }}>
       {[1, 2, 3, 4, 5].map((star) => (
-        <span key={star} style={{ fontSize: '14px', opacity: star <= rating ? 1 : 0.25 }}>
-          ★
-        </span>
+        <Star key={star} size={14} aria-hidden fill={star <= rating ? 'currentColor' : 'none'} style={{ opacity: star <= rating ? 1 : 0.35 }} />
       ))}
     </div>
   )
@@ -33,18 +32,18 @@ export default function Testimonials({ items }: { items: TestimonialItem[] }) {
   return (
     <section id="recommendations" className="section-pad" style={{ padding: '80px 28px', maxWidth: '1080px', margin: '0 auto' }}>
       <div style={{ marginBottom: '44px' }}>
-        <div style={{ ...mono, fontSize: '10px', color: T.brass, letterSpacing: '0.2em', marginBottom: '10px', opacity: 0.7 }}>
+        <div style={{ ...mono, fontSize: '11px', color: T.brass, letterSpacing: '0.2em', marginBottom: '10px' }}>
           RECOMMENDATIONS & ENDORSEMENTS
         </div>
         <h2 style={{ ...serif, fontSize: 'clamp(26px, 3vw, 38px)', fontWeight: 600, color: T.ivory, margin: 0, letterSpacing: '-0.02em' }}>
-          Client & Team Feedback
+          Client & team feedback
         </h2>
       </div>
 
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))',
           gap: '20px',
         }}
       >
@@ -53,23 +52,22 @@ export default function Testimonials({ items }: { items: TestimonialItem[] }) {
             key={item.id || idx}
             style={{
               background: T.panel,
-              border: `1px solid rgba(245,243,238,0.06)`,
+              border: `1px solid rgba(242,238,230,0.06)`,
               padding: '28px',
               display: 'flex',
               flexDirection: 'column',
               position: 'relative',
-              boxShadow: '0 8px 24px rgba(0,0,0,0.3)',
-              borderRadius: '2px',
             }}
           >
             {/* Top quote mark accent */}
             <div
+              aria-hidden
               style={{
                 ...serif,
                 position: 'absolute',
                 top: '12px',
                 right: '20px',
-                fontSize: '48px',
+                fontSize: '64px',
                 color: T.brass,
                 opacity: 0.15,
                 lineHeight: 1,
@@ -83,19 +81,19 @@ export default function Testimonials({ items }: { items: TestimonialItem[] }) {
               <div style={{ marginBottom: '16px' }}>
                 <StarRating rating={item.rating || 5} />
               </div>
-              <p
+              <blockquote
                 style={{
-                  ...sans,
-                  fontSize: '14px',
+                  ...serif,
+                  fontSize: '17px',
                   color: T.ivory,
-                  lineHeight: 1.7,
+                  lineHeight: 1.6,
                   margin: '0 0 24px',
-                  fontWeight: 300,
+                  fontWeight: 400,
                   fontStyle: 'italic',
                 }}
               >
-                "{item.text}"
-              </p>
+                {item.text}
+              </blockquote>
             </div>
 
             <div
@@ -104,13 +102,14 @@ export default function Testimonials({ items }: { items: TestimonialItem[] }) {
                 alignItems: 'center',
                 gap: '12px',
                 paddingTop: '16px',
-                borderTop: `1px solid rgba(245,243,238,0.06)`,
+                borderTop: `1px solid rgba(242,238,230,0.06)`,
               }}
             >
               {item.avatar ? (
                 <img
                   src={item.avatar}
-                  alt={item.author}
+                  alt=""
+                  loading="lazy"
                   style={{
                     width: '42px',
                     height: '42px',
@@ -125,7 +124,7 @@ export default function Testimonials({ items }: { items: TestimonialItem[] }) {
                     width: '42px',
                     height: '42px',
                     borderRadius: '50%',
-                    background: `linear-gradient(135deg, ${T.indigo}, ${T.panel})`,
+                    background: `linear-gradient(135deg, ${T.brassDim}, ${T.panel})`,
                     border: `1px solid rgba(212,169,78,0.4)`,
                     display: 'flex',
                     alignItems: 'center',
@@ -143,7 +142,7 @@ export default function Testimonials({ items }: { items: TestimonialItem[] }) {
                 <div style={{ ...serif, fontSize: '15px', fontWeight: 600, color: T.ivory }}>
                   {item.author}
                 </div>
-                <div style={{ ...mono, fontSize: '11px', color: T.grey, opacity: 0.8 }}>
+                <div style={{ ...mono, fontSize: '12px', color: T.grey }}>
                   {item.role} {item.company ? `• ${item.company}` : ''}
                 </div>
               </div>
